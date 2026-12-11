@@ -969,7 +969,8 @@ function syncConfig() {
 }
 function syncPayload(date, inc, replaces) {
   const p = { date, trigger: inc.trigger, distance: inc.distance, severity: inc.severity, recovery: inc.recovery,
-    cue: inc.cue || '', notes: inc.notes || '', time: inc.time, hasPhoto: !!inc.photo };
+    cue: inc.cue || '', notes: inc.notes || '', time: inc.time, hasPhoto: !!inc.photo,
+    muzzleOn: typeof inc.muzzleOn === 'boolean' ? inc.muzzleOn : null };
   if (replaces && replaces !== inc.time) p.replaces = replaces;
   return p;
 }
