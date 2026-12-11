@@ -128,6 +128,22 @@
   }
   .modal h2 { margin-bottom: 16px; color: var(--accent); }
   label { display: block; margin: 12px 0 4px; font-size: 0.9rem; color: var(--muted); }
+  label.muzzle-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 12px 0 4px;
+    cursor: pointer;
+    width: fit-content;
+  }
+  label.muzzle-toggle input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    margin: 0;
+    accent-color: var(--accent);
+    flex: 0 0 auto;
+  }
   select, input, textarea {
     width: 100%;
     padding: 12px;
@@ -432,6 +448,10 @@
       </select>
       <label>Handler cue used</label>
       <input type="text" id="cue" placeholder="e.g. Look, U-turn, treat scatter...">
+      <label class="muzzle-toggle" for="muzzleOn">
+        <input type="checkbox" id="muzzleOn">
+        <span id="muzzleLabel">Muzzle off</span>
+      </label>
       <label>Notes</label>
       <textarea id="notes" rows="2" placeholder="What happened, body language, what helped..."></textarea>
       <label>Photo of trigger dog / incident (optional)</label>
@@ -572,6 +592,7 @@ function openModal(date) {
     <div class="incident-item">
       <strong>${i.trigger}</strong> • ${i.distance} • Sev ${i.severity}<br>
       Recovery: ${i.recovery} • Cue: ${i.cue || '—'}<br>
+      ${typeof i.muzzleOn === 'boolean' ? `Muzzle: ${i.muzzleOn ? 'on' : 'off'}<br>` : ''}
       <em>${i.notes || ''}</em>
       ${i.photo ? `
         <div class="incident-thumb-wrap" data-idx="${idx}">
@@ -671,6 +692,8 @@ function openModal(date) {
       document.getElementById('recovery').value = incident.recovery || '10-30s';
       document.getElementById('cue').value = incident.cue || '';
       document.getElementById('notes').value = incident.notes || '';
+      document.getElementById('muzzleOn').checked = incident.muzzleOn === true;
+      updateMuzzleLabel();
       document.getElementById('incidentPhoto').value = '';
       document.getElementById('saveBtn').textContent = 'Update Incident';
       document.getElementById('modalTitle').textContent = 'Edit incident';
@@ -698,6 +721,7 @@ function openModal(date) {
   // Reset form and edit state when opening fresh
   editingIndex = null;
   document.getElementById('incidentForm').reset();
+  updateMuzzleLabel();
   document.getElementById('saveBtn').textContent = 'Save Incident';
 }
 
@@ -720,6 +744,15 @@ document.getElementById('saveBtn').onclick = (e) => {
   addIncident();
 };
 
+
+function updateMuzzleLabel() {
+  const box = document.getElementById('muzzleOn');
+  const label = document.getElementById('muzzleLabel');
+  if (!box || !label) return;
+  label.textContent = box.checked ? 'Muzzle on' : 'Muzzle off';
+}
+document.getElementById('muzzleOn').addEventListener('change', updateMuzzleLabel);
+
 function addIncident() {
   if (!selectedDate) return;
   const key = getDateKey(selectedDate);
@@ -737,6 +770,7 @@ function addIncident() {
       recovery: document.getElementById('recovery').value,
       cue: document.getElementById('cue').value,
       notes: document.getElementById('notes').value,
+      muzzleOn: document.getElementById('muzzleOn').checked,
       time: new Date().toISOString()
     };
 
@@ -832,6 +866,7 @@ function buildIncidentRows(data) {
         'Severity (1-5)': isNaN(sev) ? '' : sev,
         'Recovery': xlLabel('recovery', i.recovery),
         'Cue used': (i.cue || '').trim(),
+        'Muzzle': typeof i.muzzleOn === 'boolean' ? (i.muzzleOn ? 'On' : 'Off') : '',
         'Notes': (i.notes || '').trim(),
         'Has photo': i.photo ? 'Yes' : 'No',
         _t: i.time || ''
@@ -899,9 +934,9 @@ function loadSheetJS() {
 
 function buildWorkbook(XLSX, data) {
   const rows = buildIncidentRows(data);
-  const header = ['Date', 'Logged at (local time)', 'Trigger', 'Distance', 'Severity (1-5)', 'Recovery', 'Cue used', 'Notes', 'Has photo'];
+  const header = ['Date', 'Logged at (local time)', 'Trigger', 'Distance', 'Severity (1-5)', 'Recovery', 'Cue used', 'Muzzle', 'Notes', 'Has photo'];
   const ws1 = XLSX.utils.json_to_sheet(rows, { header });
-  ws1['!cols'] = [12, 20, 22, 10, 13, 17, 40, 70, 10].map(wch => ({ wch }));
+  ws1['!cols'] = [12, 20, 22, 10, 13, 17, 40, 10, 70, 10].map(wch => ({ wch }));
   ws1['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: Math.max(rows.length, 1), c: header.length - 1 } }) };
   const ws2 = XLSX.utils.aoa_to_sheet(buildSummaryAoa(rows));
   ws2['!cols'] = [{ wch: 34 }, { wch: 12 }, { wch: 14 }];
